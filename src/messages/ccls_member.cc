@@ -76,7 +76,8 @@ void doField(MessageHandler *m, Out_cclsMember *entry, const QueryVar &var, int6
     if (std::optional<Location> loc = getLsLocation(m->db, m->wfiles, *def1->spell))
       entry1.location = *loc;
   }
-  if (def1->type) {
+  // An enumerator's type is its enum. Expanding it would list the enumerators again.
+  if (def1->type && def1->kind != SymbolKind::EnumMember) {
     entry1.id = std::to_string(def1->type);
     entry1.usr = def1->type;
     if (expand(m, &entry1, qualified, levels, Kind::Var))
@@ -114,10 +115,8 @@ bool expand(MessageHandler *m, Out_cclsMember *entry, bool qualified, int levels
       if (def->kind != SymbolKind::Namespace)
         for (Usr usr : def->bases) {
           auto &type1 = m->db->getType(usr);
-          if (type1.def.size()) {
-            seen.insert(type1.usr);
+          if (type1.def.size() && seen.insert(type1.usr).second)
             stack.push_back(&type1);
-          }
         }
       if (def->alias_of) {
         const QueryType::Def *def1 = m->db->getType(def->alias_of).anyDef();
